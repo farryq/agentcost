@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { buildCostPlan, buildDemoTraffic, MODEL_CATALOG, renderCostPlan, type TrafficSlice } from "./planner.js";
+import { renderCostHtml } from "./html.js";
+import { buildCostPlan, buildDemoTraffic, MODEL_CATALOG, recommendRouter, renderCostPlan, type TrafficSlice } from "./planner.js";
 
 function argVal(args: string[], flag: string): string | undefined {
   const i = args.indexOf(flag);
@@ -10,12 +11,12 @@ function argVal(args: string[], flag: string): string | undefined {
 function main(): void {
   const args = process.argv.slice(2);
   if (args.length === 0 || args.includes("-h") || args.includes("--help")) {
-    console.log(`agentcost v0.1.0 — Multi-model LLM router cost planner & monthly spend forecaster
+    console.log(`agentcost v0.2.0 — Multi-model LLM router cost planner & monthly spend forecaster
 
 Usage:
-  agentcost <traffic.json> [--baseline claude-sonnet-4] [--simple gpt-4o-mini] [--standard gemini-2.5-pro] [--complex claude-sonnet-4] [--budget 1500] [--ci] [--json]
+  agentcost <traffic.json> [--baseline claude-sonnet-4] [--simple gpt-4o-mini] [--standard gemini-2.5-pro] [--complex claude-sonnet-4] [--recommend] [--budget 1500] [--html <report.html>] [--ci] [--json]
   agentcost models
-  agentcost --demo [--budget 1500] [--json]`);
+  agentcost --demo [--recommend] [--budget 1500] [--html <report.html>] [--json]`);
     return;
   }
 
@@ -28,6 +29,8 @@ Usage:
 
   const isJson = args.includes("--json");
   const isCi = args.includes("--ci");
+  const isRecommend = args.includes("--recommend");
+  const htmlPath = argVal(args, "--html");
   const baselineModel = argVal(args, "--baseline") ?? "claude-sonnet-4";
   const budgetRaw = argVal(args, "--budget");
   const budgetUsd = budgetRaw && Number.isFinite(Number(budgetRaw)) ? Number(budgetRaw) : undefined;
@@ -41,7 +44,7 @@ Usage:
   if (args.includes("--demo")) {
     slices = buildDemoTraffic();
   } else {
-    const flagsWithValues = new Set(["--baseline", "--simple", "--standard", "--complex", "--budget"]);
+    const flagsWithValues = new Set(["--baseline", "--simple", "--standard", "--complex", "--budget", "--html"]);
     const fileArg = args.find((a, i) => !a.startsWith("-") && !flagsWithValues.has(args[i - 1] ?? ""));
     if (!fileArg) {
       console.error("Error: provide <traffic.json> or --demo");
@@ -51,8 +54,18 @@ Usage:
     slices = JSON.parse(fs.readFileSync(path.resolve(fileArg), "utf8")) as TrafficSlice[];
   }
 
-  const report = buildCostPlan(slices, { baselineModel, router, budgetUsd });
-  console.log(isJson ? JSON.stringify(report, null, 2) : renderCostPlan(report));
+  const report = isRecommend
+    ? recommendRouter(slices, { baselineModel, budgetUsd })
+    : buildCostPlan(slices, { baselineModel, router, budgetUsd });
+
+  if (htmlPath) {
+    const dest = path.resolve(htmlPath);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, renderCostHtml(report), "utf8");
+    console.log(`Wrote HTML cost report to ${htmlPath}`);
+  } else {
+    console.log(isJson ? JSON.stringify(report, null, 2) : renderCostPlan(report));
+  }
 
   if (isCi && report.budgetStatus === "exceeded") {
     process.exitCode = 1;

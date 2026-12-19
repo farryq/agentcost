@@ -152,6 +152,40 @@ export function buildCostPlan(
   };
 }
 
+export function recommendRouter(
+  slices: TrafficSlice[],
+  options: { baselineModel?: string; budgetUsd?: number } = {}
+): CostPlanReport {
+  const pickCheapestForSlices = (targetComplexity: TrafficSlice["complexity"], tier: ModelSpec["tier"]): string => {
+    const candidates = MODEL_CATALOG.filter((m) => m.tier === tier);
+    const matching = slices.filter((s) => s.complexity === targetComplexity);
+    if (candidates.length === 0) return options.baselineModel ?? "claude-sonnet-4";
+    if (matching.length === 0) return candidates[0].id;
+    let best = candidates[0];
+    let bestUsd = Infinity;
+    for (const c of candidates) {
+      const usd = matching.reduce((sum, s) => sum + computeSliceCostUsd(s, c), 0);
+      if (usd < bestUsd) {
+        bestUsd = usd;
+        best = c;
+      }
+    }
+    return best.id;
+  };
+
+  const router: RouterPolicy = {
+    simple: pickCheapestForSlices("simple", "economy"),
+    standard: pickCheapestForSlices("standard", "balanced"),
+    complex: options.baselineModel ?? "claude-sonnet-4",
+  };
+
+  return buildCostPlan(slices, {
+    baselineModel: options.baselineModel,
+    router,
+    budgetUsd: options.budgetUsd,
+  });
+}
+
 export function buildDemoTraffic(): TrafficSlice[] {
   return [
     { name: "intent-classification", monthlyCalls: 180_000, avgInputTokens: 600, avgOutputTokens: 80, cacheHitRate: 0.4, complexity: "simple" },

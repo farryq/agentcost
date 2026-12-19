@@ -1,6 +1,6 @@
 {
   "name": "@farryq/agentcost",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Zero-dependency multi-model LLM router cost planner, fallback-chain spend simulator & budget circuit-breaker analyzer — quantify exact monthly savings across GPT-4.1, Claude, Gemini & DeepSeek.",
   "type": "module",
   "license": "MIT",

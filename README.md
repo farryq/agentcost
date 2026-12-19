@@ -9,8 +9,8 @@ Zero-dependency **multi-model LLM router cost planner & monthly spend forecaster
 ## Quick Start
 
 ```bash
-# Run built-in multi-tier routing demo
-npx @farryq/agentcost --demo --budget 1200
+# Auto-recommend the cheapest tier-appropriate router & export a dark-mode HTML dashboard
+npx @farryq/agentcost --demo --recommend --budget 1200 --html cost-report.html
 
 # Evaluate your own workload JSON and fail CI if monthly forecast exceeds budget
 npx @farryq/agentcost traffic.json --baseline claude-sonnet-4 --simple gpt-4o-mini --standard gemini-2.5-pro --budget 1500 --ci
