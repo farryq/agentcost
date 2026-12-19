@@ -213,3 +213,37 @@ export function renderCostPlan(report: CostPlanReport): string {
   }
   return lines.join("\n");
 }
+
+export function renderCostMarkdown(report: CostPlanReport): string {
+  const budgetBadge =
+    report.budgetUsd === undefined
+      ? "—"
+      : report.budgetStatus === "within"
+        ? `✅ WITHIN ($${report.budgetUsd.toFixed(2)}/mo)`
+        : `❌ EXCEEDED ($${report.budgetUsd.toFixed(2)}/mo)`;
+  const lines = [
+    `### 💸 agentcost Forecast (\`${report.baselineModel}\` baseline)`,
+    "",
+    `| Metric | Value |`,
+    `| :--- | ---: |`,
+    `| **Baseline Monthly** | $${report.baselineMonthlyUsd.toFixed(2)}/mo |`,
+    `| **Routed Monthly** | **$${report.routedMonthlyUsd.toFixed(2)}/mo** |`,
+    `| **Monthly Savings** | **$${report.monthlySavingsUsd.toFixed(2)}/mo (${report.savingsPct}%)** |`,
+    `| **Annual Savings** | $${report.annualSavingsUsd.toFixed(2)}/yr |`,
+    `| **Budget Status** | ${budgetBadge} |`,
+    "",
+    `**Router Policy:** \`simple=${report.router.simple}\` · \`standard=${report.router.standard}\` · \`complex=${report.router.complex}\``,
+    "",
+    `| Slice | Complexity | Model | Baseline | Routed | Savings |`,
+    `| :--- | :--- | :--- | ---: | ---: | ---: |`,
+    ...report.slices.map(
+      (s) =>
+        `| \`${s.name}\` | \`${s.complexity}\` | \`${s.routedModel}\` | $${s.baselineUsd.toFixed(2)} | $${s.routedUsd.toFixed(2)} | $${s.savingsUsd.toFixed(2)} |`
+    ),
+    "",
+    `| Single-Model Rank | Monthly Cost |`,
+    `| :--- | ---: |`,
+    ...report.modelComparison.slice(0, 5).map((m) => `| \`${m.model}\` | $${m.monthlyUsd.toFixed(2)}/mo |`),
+  ];
+  return lines.join("\n");
+}
