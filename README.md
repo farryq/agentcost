@@ -31,6 +31,17 @@ const report = buildCostPlan(buildDemoTraffic(), {
 });
 ```
 
+## GitHub Actions
+
+```yaml
+- uses: farryq/agentcost@v0.4.0
+  with:
+    traffic: traffic.json
+    budget: "1500"
+    recommend: "true"
+    markdown-summary: "true"
+```
+
 ## License
 
 MIT © farryq

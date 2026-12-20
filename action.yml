@@ -1,0 +1,36 @@
+name: "agentcost LLM Router Cost Gate"
+description: "Forecast multi-model LLM router spend, recommend optimal routing & enforce monthly budgets in CI."
+author: "farryq"
+branding:
+  icon: "dollar-sign"
+  color: "green"
+inputs:
+  traffic:
+    description: "Path to traffic slices JSON file"
+    required: true
+  budget:
+    description: "Maximum allowed monthly spend in USD"
+    required: false
+    default: "1500"
+  recommend:
+    description: "Auto-recommend cheapest tier-appropriate router"
+    required: false
+    default: "true"
+  markdown-summary:
+    description: "Append Markdown FinOps forecast to GITHUB_STEP_SUMMARY"
+    required: false
+    default: "true"
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+    - shell: bash
+      run: |
+        REC_FLAG=""
+        if [ "${{ inputs.recommend }}" = "true" ]; then REC_FLAG="--recommend"; fi
+        if [ "${{ inputs.markdown-summary }}" = "true" ]; then
+          npx -y @farryq/agentcost@0.4.0 "${{ inputs.traffic }}" $REC_FLAG --budget "${{ inputs.budget }}" --markdown >> "$GITHUB_STEP_SUMMARY"
+        fi
+        npx -y @farryq/agentcost@0.4.0 "${{ inputs.traffic }}" $REC_FLAG --budget "${{ inputs.budget }}" --ci
